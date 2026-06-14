@@ -4,7 +4,7 @@
  * Serves the static web UI and (optionally) a local Obsidian vault over a
  * small JSON API. All vault intelligence (graph, search, topics, tasks) lives
  * in the client engine, so the same UI also works fully serverless when
- * hosted on the web — users pick a local folder via the File System Access
+ * hosted on the web - users pick a local folder via the File System Access
  * API instead. No vault data ever leaves the machine in either mode.
  */
 const express = require('express');
@@ -23,7 +23,7 @@ const IGNORED_DIRS = new Set(['node_modules', '.trash', '.git', '.obsidian', '.s
 
 const serverVault = fs.existsSync(VAULT);
 if (!serverVault) {
-  console.warn(`No vault at ${VAULT} — serving UI in browser-folder mode only.`);
+  console.warn(`No vault at ${VAULT} - serving UI in browser-folder mode only.`);
   console.warn('Set VAULT_PATH to enable the server-side vault.');
 }
 
@@ -56,7 +56,7 @@ async function walk(dir, rel, out) {
         const content = await fsp.readFile(abs, 'utf8');
         out.push({ path: relPath, mtime: stat.mtimeMs, content });
       } catch {
-        /* unreadable file — skip */
+        /* unreadable file - skip */
       }
     }
   }
@@ -115,7 +115,7 @@ app.put('/api/note', async (req, res) => {
       entry.content = content;
       entry.mtime = Date.now();
     } else {
-      cache = null; // new file — full rescan next read
+      cache = null; // new file - full rescan next read
     }
   }
   res.json({ ok: true, path: relPath, savedAt: Date.now() });
@@ -123,5 +123,5 @@ app.put('/api/note', async (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`Knowledge Hub Dashboard → http://localhost:${PORT}`);
-  console.log(serverVault ? `Vault: ${VAULT}` : 'Vault: (none — browser folder mode)');
+  console.log(serverVault ? `Vault: ${VAULT}` : 'Vault: (none - browser folder mode)');
 });

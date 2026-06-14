@@ -1,9 +1,9 @@
 /**
- * Publish — turn a note or a collection into ONE self-contained .html file.
+ * Publish - turn a note or a collection into ONE self-contained .html file.
  *
  * The output has no external dependencies and works offline / on any static
  * host. With a password the note data is genuinely AES-GCM encrypted (key
- * derived from the password via PBKDF2) — the ciphertext lives in the file and
+ * derived from the password via PBKDF2) - the ciphertext lives in the file and
  * only the password decrypts it in the viewer's browser. No server involved.
  */
 const Publish = (() => {

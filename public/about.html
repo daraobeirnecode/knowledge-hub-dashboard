@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Knowledge Hub - a web portal for your second brain</title>
+<style>
+  @font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('vendor/inter-var-latin.woff2') format('woff2'); }
+  :root {
+    --bg0:#04070f; --bg1:#0a1830; --panel:rgba(13,32,58,0.72); --line:rgba(56,189,248,0.22);
+    --line2:rgba(56,189,248,0.5); --cyan:#2fe0ff; --text:#d6ebff; --dim:#83a3c8; --faint:#5d7da3;
+    --green:#34d399; --amber:#fbbf24; --grad:linear-gradient(120deg,#9befff,#38bdf8 55%,#34d399);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; color: var(--text); font-size: 16px; line-height: 1.65;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background:
+      radial-gradient(1100px 650px at 50% -10%, rgba(20,60,110,0.5), transparent 60%),
+      radial-gradient(900px 600px at 0% 100%, rgba(11,31,61,0.6), transparent 55%),
+      linear-gradient(160deg, var(--bg1), var(--bg0) 85%);
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.5;
+    background-image: linear-gradient(rgba(56,189,248,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(56,189,248,0.05) 1px, transparent 1px);
+    background-size: 50px 50px;
+    -webkit-mask-image: radial-gradient(circle at 50% 30%, #000 30%, transparent 92%);
+    mask-image: radial-gradient(circle at 50% 30%, #000 30%, transparent 92%);
+  }
+  .wrap { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  a { color: var(--cyan); text-decoration: none; }
+
+  /* nav */
+  nav { display: flex; align-items: center; justify-content: space-between; padding: 18px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 750; letter-spacing: 0.3px; }
+  .brand .mark { font-size: 22px; background: var(--grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .cta { display: inline-flex; align-items: center; gap: 8px; background: var(--cyan); color: #04111f;
+    font-weight: 700; padding: 10px 20px; border-radius: 8px; font-size: 14.5px; box-shadow: 0 0 22px rgba(47,224,255,0.4); }
+  .cta:hover { filter: brightness(1.1); }
+  .cta.ghost { background: transparent; color: var(--cyan); border: 1px solid var(--line2); box-shadow: none; }
+
+  /* hero */
+  .hero { text-align: center; padding: 60px 0 30px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--cyan);
+    border: 1px solid var(--line2); border-radius: 99px; padding: 6px 15px; letter-spacing: 1px; margin-bottom: 26px; }
+  .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+  h1 { font-size: 52px; line-height: 1.08; font-weight: 800; letter-spacing: -1.2px; margin: 0 0 18px; }
+  h1 .g { background: var(--grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .sub { font-size: 19px; color: var(--dim); max-width: 660px; margin: 0 auto 30px; }
+  .hero-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .hero-note { margin-top: 18px; font-size: 13px; color: var(--faint); }
+
+  /* privacy band */
+  .band { margin: 40px 0; padding: 26px 30px; border: 1px solid var(--line); border-radius: 14px;
+    background: linear-gradient(180deg, rgba(13,32,58,0.6), rgba(7,18,36,0.55)); position: relative; }
+  .band h3 { margin: 0 0 8px; font-size: 19px; display: flex; align-items: center; gap: 10px; }
+  .band p { margin: 0; color: var(--dim); font-size: 15px; }
+  .band .lock { color: var(--green); }
+
+  /* sections */
+  section { padding: 46px 0; }
+  .eyebrow { font-size: 12px; letter-spacing: 2.5px; color: var(--cyan); text-transform: uppercase; font-weight: 700; margin-bottom: 10px; }
+  h2 { font-size: 32px; font-weight: 780; letter-spacing: -0.5px; margin: 0 0 10px; }
+  .lead { color: var(--dim); font-size: 17px; max-width: 720px; margin: 0 0 30px; }
+
+  /* feature / use grid */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .card { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+    padding: 20px 22px; transition: border-color 0.15s, transform 0.15s; }
+  .card:hover { border-color: var(--line2); transform: translateY(-2px); }
+  .card .ico { font-size: 24px; margin-bottom: 10px; display: block; }
+  .card h4 { margin: 0 0 6px; font-size: 16.5px; font-weight: 680; }
+  .card p { margin: 0; color: var(--dim); font-size: 13.8px; line-height: 1.6; }
+  .card::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+    background:
+      linear-gradient(var(--cyan),var(--cyan)) left top, linear-gradient(var(--cyan),var(--cyan)) left top,
+      linear-gradient(var(--cyan),var(--cyan)) right bottom, linear-gradient(var(--cyan),var(--cyan)) right bottom;
+    background-repeat: no-repeat;
+    background-size: 12px 2px, 2px 12px, 12px 2px, 2px 12px;
+    background-position: left top, left top, right bottom, right bottom; opacity: 0.55; }
+
+  /* steps */
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .step { padding: 22px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .step .num { font-size: 13px; font-weight: 800; color: var(--cyan); letter-spacing: 1px; }
+  .step h4 { margin: 8px 0 6px; font-size: 16px; }
+  .step p { margin: 0; color: var(--dim); font-size: 13.5px; }
+
+  /* data section */
+  .data-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+  .data-list li { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; color: var(--text); }
+  .data-list .ok { color: var(--green); flex-shrink: 0; font-weight: 800; }
+  .data-list .no { color: var(--amber); flex-shrink: 0; font-weight: 800; }
+
+  .final { text-align: center; padding: 60px 0 30px; }
+  .final h2 { font-size: 36px; }
+  footer { border-top: 1px solid var(--line); padding: 26px 0 50px; color: var(--faint); font-size: 13px;
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  @media (max-width: 640px) { h1 { font-size: 38px; } h2 { font-size: 26px; } nav .cta { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <nav>
+    <div class="brand"><span class="mark">◈</span> Knowledge Hub</div>
+    <a class="cta" href="/">Open the portal →</a>
+  </nav>
+
+  <header class="hero">
+    <div class="pill"><span class="dot"></span> LOCAL-FIRST · YOUR DATA NEVER LEAVES YOUR COMPUTER</div>
+    <h1>A web portal for your <span class="g">second brain</span></h1>
+    <p class="sub">Knowledge Hub turns your Obsidian vault into a fast, beautiful command center -
+      AI search with citations, a living knowledge graph, focus tools, dashboards and publishing -
+      all running in your browser, reading your notes <em>where they already live</em>.</p>
+    <div class="hero-actions">
+      <a class="cta" href="/">Open the portal →</a>
+      <a class="cta ghost" href="#tools">See what it does</a>
+    </div>
+    <div class="hero-note">Works with your plain-markdown vault. No account. No upload. No lock-in.</div>
+  </header>
+
+  <div class="band">
+    <h3><span class="lock">🔒</span> Your notes are <em>referenced</em>, not collected</h3>
+    <p>This portal is a <strong>window over your vault</strong> - it reads the markdown files on your own
+      disk and writes changes straight back to them. Nothing is copied to a server, nothing is uploaded,
+      and there's no database in the cloud. Close the tab and your notes are exactly where they always
+      were: plain files you own.</p>
+  </div>
+
+  <section>
+    <div class="eyebrow">The idea</div>
+    <h2>Your knowledge, finally usable</h2>
+    <p class="lead">A vault of markdown notes is a great memory - but a folder of files is hard to
+      <em>think with</em>. Knowledge Hub is the layer on top: it reads your notes, understands their
+      links, tags and tasks, and gives you ways to explore, decide, focus and create - without ever
+      moving your data out of your hands.</p>
+  </section>
+
+  <section id="tools">
+    <div class="eyebrow">The toolkit</div>
+    <h2>Every tool, and what it's for</h2>
+    <p class="lead">One portal, many lenses on the same vault. Use what fits the moment.</p>
+    <div class="grid">
+      <div class="card"><span class="ico">🏠</span><h4>Home</h4><p>Your vault at a glance - continue where you left off, notes grouped by type, recent activity, open tasks, pinned notes, recent decisions, and blockers &amp; follow-ups pulled from your notes.</p></div>
+      <div class="card"><span class="ico">✨</span><h4>Ask</h4><p>Ask your vault a question in plain language and get an answer that <strong>cites the exact notes</strong> it came from. Retrieval is 100% local; you choose the answer engine - a private local digest, a local Ollama model, or your own API key.</p></div>
+      <div class="card"><span class="ico">🕸️</span><h4>Knowledge Graph</h4><p>See your whole vault as a 2D/3D force-directed network of notes and their <code>[[wikilinks]]</code>. Hover to highlight a note's neighborhood, filter by name, color by recency, click any node to open it.</p></div>
+      <div class="card"><span class="ico">⊞</span><h4>Command Center</h4><p>A big-screen BI dashboard of your vault: KPI cards, notes-by-type donut, completion gauge, tasks-by-folder bars, a 13-week activity sparkline, and a radial map of your knowledge.</p></div>
+      <div class="card"><span class="ico">🎯</span><h4>Focus &amp; Now Mode</h4><p>"What should I work on?" - a ranked priority list, quick wins, this-week momentum and emerging themes. Now Mode shows ONE task at a time with a built-in focus timer to beat overwhelm.</p></div>
+      <div class="card"><span class="ico">🔁</span><h4>Review</h4><p>Resurface old notes worth re-reading, triage stale tasks one card at a time, work a learning queue, and generate a weekly review note - so knowledge compounds instead of rotting.</p></div>
+      <div class="card"><span class="ico">🗂️</span><h4>Board</h4><p>A Kanban board built from your <code>status:</code> frontmatter. Drag a card between columns and the new status is written straight into the note.</p></div>
+      <div class="card"><span class="ico">📊</span><h4>Insights &amp; Vault Doctor</h4><p>Task intelligence across the whole vault, plus health checks Obsidian won't show you: broken wikilinks, empty stubs, untagged notes and duplicate titles.</p></div>
+      <div class="card"><span class="ico">📝</span><h4>Read &amp; Edit</h4><p>A clean markdown reader/editor with backlinks, a neighborhood mini-graph, an outline, word counts, read-aloud, draft auto-save, and <strong>"similar notes you haven't linked yet"</strong> suggestions.</p></div>
+      <div class="card"><span class="ico">🧭</span><h4>Modes</h4><p>Reshape the portal around how you work - Writer, Founder, Consultant, Researcher or Personal - each surfacing the note types that matter for that workflow.</p></div>
+      <div class="card"><span class="ico">⇪</span><h4>Publish</h4><p>Export a note, a type, or a folder as a single self-contained web page - optionally <strong>password-protected with real encryption</strong> - to share read-only, hosted anywhere or just opened locally.</p></div>
+      <div class="card"><span class="ico">⌘</span><h4>Command Palette &amp; Capture</h4><p>Press <code>⌘K</code> to search notes or run any action. Quick-capture a thought straight into today's daily note in one keystroke.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Who it's for</div>
+    <h2>What you can use it for</h2>
+    <div class="grid">
+      <div class="card"><span class="ico">🎓</span><h4>Learners</h4><p>Turn scattered notes into a queryable knowledge base. Ask what you've learned, resurface what you're forgetting, and keep a living map of a subject.</p></div>
+      <div class="card"><span class="ico">🚀</span><h4>Founders &amp; builders</h4><p>Track ideas, products, experiments and pricing. See momentum, surface decisions and blockers, and keep the next concrete step in view.</p></div>
+      <div class="card"><span class="ico">🤝</span><h4>Consultants</h4><p>Keep clients, meetings, deliverables and decisions organized. Publish a clean, encrypted read-only packet for a client without exposing the rest.</p></div>
+      <div class="card"><span class="ico">🔬</span><h4>Researchers</h4><p>Connect sources, summaries and concepts; ask grounded questions with citations back to the originals; spot the themes emerging across your reading.</p></div>
+      <div class="card"><span class="ico">✍️</span><h4>Writers</h4><p>Manage drafts, outlines and references, find related material you forgot you wrote, and ship a polished page when it's ready.</p></div>
+      <div class="card"><span class="ico">🌱</span><h4>Personal OS</h4><p>Run your life: goals, habits, journal, tasks, health and finances - with focus tools designed to make starting easy.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">How it works</div>
+    <h2>Point it at your vault. That's it.</h2>
+    <div class="steps">
+      <div class="step"><div class="num">01</div><h4>Connect</h4><p>Run it locally against your vault folder, or open your vault folder right in the browser. Either way your files stay on your machine.</p></div>
+      <div class="step"><div class="num">02</div><h4>It reads, in your browser</h4><p>All the analysis - graph, search, tasks, insights - happens client-side, on your device. No server processing of your content.</p></div>
+      <div class="step"><div class="num">03</div><h4>Explore &amp; create</h4><p>Browse, ask, focus, organize and publish. Edits write straight back to your markdown files.</p></div>
+      <div class="step"><div class="num">04</div><h4>Close it, you still own everything</h4><p>Your vault is unchanged plain markdown. No export needed, no lock-in, ever.</p></div>
+    </div>
+  </section>
+
+  <div class="band">
+    <h3><span class="lock">🛡️</span> Your data stays yours - here's exactly what that means</h3>
+    <ul class="data-list" style="margin-top:16px">
+      <li><span class="ok">✓</span> Your vault stays as plain markdown files on your own disk - the portal references them, it doesn't copy or host them.</li>
+      <li><span class="ok">✓</span> All processing (graph, search, tasks, dashboards) runs in your browser, on your device.</li>
+      <li><span class="ok">✓</span> Edits and new notes are written straight back to your files. No cloud database.</li>
+      <li><span class="ok">✓</span> Every library and font is bundled in - the app works fully offline and makes no external calls.</li>
+      <li><span class="no">!</span> The only opt-in exception: if you choose a cloud AI for "Ask", only the few <em>retrieved snippets</em> (never your whole vault) go to the provider you configured. It's off by default - the local engines keep everything on your machine.</li>
+    </ul>
+  </div>
+
+  <section class="final">
+    <div class="eyebrow">Ready when you are</div>
+    <h2>Open the portal to your second brain</h2>
+    <p class="lead" style="margin:0 auto 26px">No sign-up. No upload. Just your notes, finally usable.</p>
+    <a class="cta" href="/">Open the portal →</a>
+  </section>
+
+  <footer>
+    <span>Knowledge Hub - a local-first web portal for your Obsidian vault.</span>
+    <span>Your data never leaves your computer.</span>
+  </footer>
+
+</div>
+</body>
+</html>

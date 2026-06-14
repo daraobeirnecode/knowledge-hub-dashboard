@@ -1,9 +1,9 @@
 /**
- * AI answer engine — pluggable, private-by-default.
+ * AI answer engine - pluggable, private-by-default.
  *
  * Retrieval (finding the relevant notes) is always local (VaultEngine.retrieve).
  * Only the ANSWER generation has a backend choice:
- *   - 'local'  : extractive digest of retrieved passages — no network, no LLM.
+ *   - 'local'  : extractive digest of retrieved passages - no network, no LLM.
  *   - 'ollama' : a model running locally via Ollama (http://localhost:11434).
  *                Stays on the machine.
  *   - 'api'    : bring-your-own-key to Anthropic or any OpenAI-compatible API.
@@ -50,11 +50,11 @@ const AI = (() => {
   function localDigest(question, hits) {
     if (!hits.length) return { text: 'No notes matched that question. Try different words, or rescan the vault.', backend: 'local' };
     const lines = [
-      `Here's what your notes say about **"${question.trim()}"** — ${hits.length} relevant ${hits.length === 1 ? 'note' : 'notes'}:`,
+      `Here's what your notes say about **"${question.trim()}"** - ${hits.length} relevant ${hits.length === 1 ? 'note' : 'notes'}:`,
       '',
     ];
     hits.forEach((h) => {
-      lines.push(`**[${h.name}]** — ${h.passage}`);
+      lines.push(`**[${h.name}]** - ${h.passage}`);
       lines.push('');
     });
     lines.push('_Local digest (no AI model). Switch the answer engine in ⚙ to get a synthesized answer._');
@@ -75,7 +75,7 @@ const AI = (() => {
         ],
       }),
     });
-    if (!res.ok) throw new Error(`Ollama ${res.status} — is it running? (ollama serve)`);
+    if (!res.ok) throw new Error(`Ollama ${res.status} - is it running? (ollama serve)`);
     const data = await res.json();
     return { text: data.message?.content || '(empty response)', backend: `ollama:${cfg.ollamaModel}` };
   }
@@ -125,7 +125,7 @@ const AI = (() => {
     const cfg = getConfig();
     if (cfg.backend === 'ollama') return askOllama(question, hits, cfg);
     if (cfg.backend === 'api') {
-      if (!cfg.apiKey) throw new Error('No API key set — open ⚙ AI settings.');
+      if (!cfg.apiKey) throw new Error('No API key set - open ⚙ AI settings.');
       return cfg.provider === 'anthropic' ? askAnthropic(question, hits, cfg) : askOpenAI(question, hits, cfg);
     }
     return localDigest(question, hits);

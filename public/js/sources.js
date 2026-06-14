@@ -1,5 +1,5 @@
 /**
- * Vault sources — where the markdown files come from.
+ * Vault sources - where the markdown files come from.
  *
  *  - ServerSource: the bundled Express server reading a vault on its disk
  *    (local mode; auto-detected via /api/status).
@@ -80,7 +80,7 @@ const VaultSources = (() => {
               count += 1;
               if (onProgress && count % 100 === 0) onProgress(count);
             } catch {
-              /* unreadable — skip */
+              /* unreadable - skip */
             }
           }
         }

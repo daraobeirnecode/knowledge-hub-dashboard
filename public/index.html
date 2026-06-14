@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Knowledge Hub</title>
-  <script>document.documentElement.dataset.theme = localStorage.getItem('khub-theme') || 'dark';</script>
+  <script>document.documentElement.dataset.theme = localStorage.getItem('khub-theme') || 'command';</script>
   <link rel="stylesheet" href="css/style.css" />
-  <!-- All assets are local (public/vendor/) — the app makes ZERO external
+  <!-- All assets are local (public/vendor/) - the app makes ZERO external
        requests and works fully offline. Rebuild the 3D bundle with:
        npm run build:vendor -->
   <script src="vendor/marked.min.js"></script>
@@ -25,7 +25,7 @@
       <input id="search-input" type="text" placeholder="Search notes…   /  or  ⌘K" autocomplete="off" spellcheck="false" disabled />
       <div id="search-results" class="search-results hidden"></div>
     </div>
-    <button class="timer-chip hidden" id="timer-chip" title="Focus timer running — click to return"></button>
+    <button class="timer-chip hidden" id="timer-chip" title="Focus timer running - click to return"></button>
     <span class="wins-chip hidden" id="wins-chip" title="Tasks completed today · day streak"></span>
     <div class="source-pill hidden" id="source-pill" title="Connected vault source">
       <span id="source-label"></span>
@@ -34,6 +34,7 @@
     </div>
     <nav class="nav-tabs">
       <button class="nav-tab" data-view="home">Home</button>
+      <button class="nav-tab" data-view="command">⊞ Center</button>
       <button class="nav-tab" data-view="ask">✨ Ask</button>
       <button class="nav-tab" data-view="board">Board</button>
       <button class="nav-tab" data-view="focus">Focus</button>
@@ -44,6 +45,7 @@
     </nav>
     <select id="mode-select" class="mode-select" title="Workflow mode"></select>
     <button id="btn-share" class="icon-btn" title="Publish / export a read-only page">⇪</button>
+    <a class="icon-btn" href="about.html" title="About this portal" style="text-decoration:none">?</a>
     <button id="btn-theme" class="icon-btn" title="Toggle light / dark mode">🌓</button>
   </header>
 
@@ -66,7 +68,7 @@
           <div class="connect-mark">◈</div>
           <h1>Connect your vault</h1>
           <p class="connect-sub">Pick where your Obsidian notes live. Everything is read and edited
-            directly on your machine — nothing is uploaded anywhere.</p>
+            directly on your machine - nothing is uploaded anywhere.</p>
           <div class="connect-options">
             <button class="connect-btn hidden" id="btn-server-vault">
               <span class="connect-btn-title">📂 Use server vault</span>
@@ -83,6 +85,7 @@
           </div>
           <p class="connect-note hidden" id="connect-note"></p>
           <div class="connect-progress hidden" id="connect-progress"></div>
+          <a class="connect-about" href="about.html">New here? What is this? →</a>
         </div>
       </section>
 
@@ -107,7 +110,7 @@
               <select id="board-target" class="mode-select hidden"></select>
             </div>
           </div>
-          <p class="board-hint">Drag a card between columns to update its <code>status:</code> frontmatter — written straight to the note.</p>
+          <p class="board-hint">Drag a card between columns to update its <code>status:</code> frontmatter - written straight to the note.</p>
           <div class="board-columns" id="board-columns"></div>
         </div>
       </section>
@@ -119,7 +122,7 @@
             <h1>✨ Ask your vault</h1>
             <button class="btn" id="ask-settings-btn">⚙ <span id="ask-backend-label"></span></button>
           </div>
-          <p class="ask-sub">Ask a question in plain language. Answers cite the exact notes they came from —
+          <p class="ask-sub">Ask a question in plain language. Answers cite the exact notes they came from -
             click a citation to open the source. Retrieval is always local; only the answer engine is configurable.</p>
           <div class="ask-input-row">
             <input id="ask-input" type="text" placeholder="e.g. What did I decide about the n8n workflow product?" spellcheck="false" autocomplete="off" />
@@ -127,6 +130,69 @@
           </div>
           <div class="ask-suggestions" id="ask-suggestions"></div>
           <div class="ask-thread" id="ask-thread"></div>
+        </div>
+      </section>
+
+      <!-- Command Center: big-screen BI dashboard -->
+      <section class="view hidden" id="view-command">
+        <div class="cc" id="cc-root">
+          <div class="cc-topbar">
+            <div class="cc-corner tl"></div><div class="cc-corner tr"></div>
+            <div class="cc-title-side" id="cc-vault">VAULT</div>
+            <div class="cc-title">
+              <span class="cc-title-main">KNOWLEDGE&nbsp;HUB</span>
+              <span class="cc-title-sub">INTELLIGENCE&nbsp;COMMAND&nbsp;CENTER</span>
+            </div>
+            <div class="cc-title-side cc-clock" id="cc-clock"></div>
+          </div>
+
+          <div class="cc-grid">
+            <!-- left column -->
+            <div class="cc-col">
+              <div class="cc-kpis" id="cc-kpis"></div>
+              <div class="cc-panel">
+                <div class="cc-panel-h"><span>NOTES BY TYPE</span></div>
+                <div class="cc-panel-b cc-donut-wrap"><div id="cc-donut"></div><div class="cc-legend" id="cc-donut-legend"></div></div>
+                <i class="cb tl"></i><i class="cb tr"></i><i class="cb bl"></i><i class="cb br"></i>
+              </div>
+              <div class="cc-panel">
+                <div class="cc-panel-h"><span>TASK COMPLETION</span></div>
+                <div class="cc-panel-b" id="cc-gauge"></div>
+                <i class="cb tl"></i><i class="cb tr"></i><i class="cb bl"></i><i class="cb br"></i>
+              </div>
+            </div>
+
+            <!-- center: animated radial tree -->
+            <div class="cc-col cc-col-center">
+              <div class="cc-panel cc-panel-graph">
+                <div class="cc-panel-h">
+                  <span>KNOWLEDGE GRAPH · <span id="cc-tree-count"></span></span>
+                  <button class="cc-replay" id="cc-replay">▶ REPLAY</button>
+                </div>
+                <div class="cc-panel-b" id="cc-tree"></div>
+                <i class="cb tl"></i><i class="cb tr"></i><i class="cb bl"></i><i class="cb br"></i>
+              </div>
+              <div class="cc-panel cc-panel-spark">
+                <div class="cc-panel-h"><span>ACTIVITY · LAST 13 WEEKS</span></div>
+                <div class="cc-panel-b" id="cc-spark"></div>
+                <i class="cb tl"></i><i class="cb tr"></i><i class="cb bl"></i><i class="cb br"></i>
+              </div>
+            </div>
+
+            <!-- right column -->
+            <div class="cc-col">
+              <div class="cc-panel">
+                <div class="cc-panel-h"><span>OPEN TASKS BY FOLDER</span></div>
+                <div class="cc-panel-b" id="cc-bars"></div>
+                <i class="cb tl"></i><i class="cb tr"></i><i class="cb bl"></i><i class="cb br"></i>
+              </div>
+              <div class="cc-panel cc-panel-grow">
+                <div class="cc-panel-h"><span>TOP PRIORITIES</span></div>
+                <div class="cc-panel-b cc-feed" id="cc-feed"></div>
+                <i class="cb tl"></i><i class="cb tr"></i><i class="cb bl"></i><i class="cb br"></i>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -208,7 +274,7 @@
             </div>
             <div class="panel">
               <h3>🍬 Quick wins</h3>
-              <p class="panel-sub">Small, low-friction tasks — build momentum when starting feels hard</p>
+              <p class="panel-sub">Small, low-friction tasks - build momentum when starting feels hard</p>
               <div id="focus-quickwins"></div>
             </div>
             <div class="panel">
@@ -217,7 +283,7 @@
             </div>
             <div class="panel">
               <h3>🏷 Emerging themes</h3>
-              <p class="panel-sub">Tags on notes edited in the last 14 days — “rising” means most of that tag's use is recent</p>
+              <p class="panel-sub">Tags on notes edited in the last 14 days - “rising” means most of that tag's use is recent</p>
               <div class="theme-chips" id="focus-themes"></div>
             </div>
             <div class="panel">
@@ -226,7 +292,7 @@
             </div>
             <div class="panel">
               <h3>📈 Activity</h3>
-              <p class="panel-sub">Notes last touched — past 13 weeks</p>
+              <p class="panel-sub">Notes last touched - past 13 weeks</p>
               <div id="focus-heatmap"></div>
               <div class="onthisday hidden" id="focus-onthisday"></div>
             </div>
@@ -282,6 +348,7 @@
 
       <!-- Graph -->
       <section class="view hidden" id="view-graph">
+        <div id="graph-bg"></div>
         <div id="graph-container"></div>
         <div class="graph-overlay">
           <div class="graph-panel">
@@ -312,7 +379,7 @@
                 <h3>🔁 Rediscover</h3>
                 <span class="panel-counter" id="redis-count"></span>
               </div>
-              <p class="panel-sub">Old gold resurfaced so learning sticks — quiet hubs, buried orphans, anniversaries</p>
+              <p class="panel-sub">Old gold resurfaced so learning sticks - quiet hubs, buried orphans, anniversaries</p>
               <div class="redis-card" id="redis-card"></div>
               <div class="review-actions">
                 <button class="btn btn-primary" id="redis-open">Open note</button>
@@ -324,7 +391,7 @@
                 <h3>🧹 Task triage</h3>
                 <span class="panel-counter" id="triage-count"></span>
               </div>
-              <p class="panel-sub">Open tasks from notes untouched 45+ days — decide once, move on. Drop keeps the text but marks it cancelled.</p>
+              <p class="panel-sub">Open tasks from notes untouched 45+ days - decide once, move on. Drop keeps the text but marks it cancelled.</p>
               <div class="triage-card" id="triage-card"></div>
               <div class="review-actions">
                 <button class="btn" id="triage-done">✓ Done</button>
@@ -338,7 +405,7 @@
                 <h3>📚 Learning queue</h3>
                 <span class="panel-counter" id="learn-count"></span>
               </div>
-              <p class="panel-sub">Notes you tagged <code>#toread</code> / <code>#learn</code> / <code>#study</code> — longest-waiting first</p>
+              <p class="panel-sub">Notes you tagged <code>#toread</code> / <code>#learn</code> / <code>#study</code> - longest-waiting first</p>
               <div id="learn-list"></div>
             </div>
             <div class="panel review-panel">
@@ -455,7 +522,7 @@
     <div class="modal modal-wide">
       <h3>⇪ Publish a read-only page</h3>
       <p class="modal-hint">Generates a single self-contained <code>.html</code> file you can host
-        anywhere (or just open locally). Your markdown stays untouched on disk — this is an export,
+        anywhere (or just open locally). Your markdown stays untouched on disk - this is an export,
         not a sync. Nothing is uploaded by this app.</p>
       <label class="modal-label">What to publish</label>
       <select id="publish-scope" class="modal-select">
@@ -469,7 +536,7 @@
       </div>
       <label class="modal-label">Page title</label>
       <input id="publish-title" class="modal-input" placeholder="My shared notes" spellcheck="false" />
-      <label class="modal-label">Password <span class="key-note">(optional — real AES-GCM encryption, not just a gate)</span></label>
+      <label class="modal-label">Password <span class="key-note">(optional - real AES-GCM encryption, not just a gate)</span></label>
       <input id="publish-password" class="modal-input" type="password" placeholder="leave blank for a public page" spellcheck="false" autocomplete="new-password" />
       <p class="modal-hint" id="publish-count"></p>
       <div class="modal-actions">
@@ -524,6 +591,7 @@
   <script defer src="js/sources.js"></script>
   <script defer src="js/ai.js"></script>
   <script defer src="js/publish.js"></script>
+  <script defer src="js/command.js"></script>
   <script defer src="js/app.js"></script>
 </body>
 </html>

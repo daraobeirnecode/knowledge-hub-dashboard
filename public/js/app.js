@@ -1,4 +1,4 @@
-/* Knowledge Hub Dashboard — frontend app.
+/* Knowledge Hub Dashboard - frontend app.
  * All vault intelligence comes from VaultEngine (js/engine.js); files come
  * from a pluggable source (js/sources.js): the local server or a browser-
  * picked folder, so the same app works locally or hosted on the web. */
@@ -55,14 +55,17 @@
       hover: '#1d2433',
     },
   };
+  // 'command' and 'dark' both use the dark graph palette; only 'light' differs.
   const currentTheme = () => document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
   const graphTheme = () => GRAPH_THEMES[currentTheme()];
 
+  const THEME_CYCLE = ['command', 'dark', 'light'];
   function toggleTheme() {
-    const next = currentTheme() === 'light' ? 'dark' : 'light';
+    const cur = document.documentElement.dataset.theme || 'command';
+    const next = THEME_CYCLE[(THEME_CYCLE.indexOf(cur) + 1) % THEME_CYCLE.length];
     document.documentElement.dataset.theme = next;
     localStorage.setItem('khub-theme', next);
-    // graph colors are baked into the canvas — rebuild with the new palette
+    toast(`Theme: ${next}`);
     if (state.graph && state.graphData) {
       createGraph(state.graphMode);
       applyGraphFilter();
@@ -104,7 +107,7 @@
         $('#btn-reconnect').addEventListener('click', async () => {
           const source = await VaultSources.restoreFolder();
           if (source) connectWith(source, 'folder');
-          else toast('Could not reconnect — pick the folder again', 'err');
+          else toast('Could not reconnect - pick the folder again', 'err');
         });
       }
       $('#btn-pick-folder').addEventListener('click', async () => {
@@ -117,7 +120,7 @@
       });
     } else {
       $('#btn-pick-folder').disabled = true;
-      $('#pick-folder-sub').textContent = 'Not supported in this browser — use Chrome or Edge';
+      $('#pick-folder-sub').textContent = 'Not supported in this browser - use Chrome or Edge';
       const note = $('#connect-note');
       note.classList.remove('hidden');
       note.textContent = 'Browser folder access needs the File System Access API (Chrome, Edge, Opera). Safari and Firefox users can run the bundled local server instead.';
@@ -216,6 +219,9 @@
     } else if (hash === '#/home') {
       showView('home');
       renderHome();
+    } else if (hash === '#/command') {
+      showView('command');
+      Command.render(state.engine, openNote);
     } else if (hash === '#/ask') {
       showView('ask');
       renderAsk();
@@ -243,13 +249,14 @@
   }
 
   function showView(name) {
-    for (const v of ['connect', 'home', 'ask', 'board', 'focus', 'dashboard', 'insights', 'graph', 'note', 'now', 'review']) {
+    for (const v of ['connect', 'home', 'command', 'ask', 'board', 'focus', 'dashboard', 'insights', 'graph', 'note', 'now', 'review']) {
       $(`#view-${v}`).classList.toggle('hidden', v !== name);
     }
     document.querySelectorAll('.nav-tab').forEach((t) =>
       t.classList.toggle('active', t.dataset.view === name));
     if (name === 'graph' && state.graph) requestAnimationFrame(() => resizeGraph());
     if (name !== 'note') stopReadAloud();
+    if (name !== 'command') Command.stop();
     updateTimerUI();
   }
 
@@ -416,7 +423,7 @@
           ${t.reasons.slice(0, maxBadges).map((r) => `<span class="task-badge ${badgeClass(r)}">${escapeHtml(r)}</span>`).join('')}
         </div>
       </div>
-      <button class="task-focus-btn" title="Focus on this — Now Mode">🎯</button>
+      <button class="task-focus-btn" title="Focus on this - Now Mode">🎯</button>
       <span class="task-score" title="Priority score">${t.score}</span>
     `;
     row.querySelector('.task-note').addEventListener('click', () => openNote(t.path));
@@ -438,7 +445,7 @@
     if (newContent === null) {
       checkbox.checked = false;
       checkbox.disabled = false;
-      toast('Task line changed on disk — rescan and retry', 'err');
+      toast('Task line changed on disk - rescan and retry', 'err');
       return;
     }
     try {
@@ -448,7 +455,7 @@
       row.classList.add('task-done');
       confettiBurst(18);
       recordWin();
-      toast(`Done ✓ — “${task.text.slice(0, 50)}”`);
+      toast(`Done ✓ - “${task.text.slice(0, 50)}”`);
       setTimeout(() => { renderInsights(); renderFocus(); }, 700);
     } catch (err) {
       checkbox.checked = false;
@@ -486,7 +493,7 @@
       row.className = 'qw-row';
       row.innerHTML = `
         <input type="checkbox" class="task-check" title="Mark done" />
-        <span class="qw-text" title="${escapeAttr(t.text)} — ${escapeAttr(t.note)}">${escapeHtml(t.text)}</span>
+        <span class="qw-text" title="${escapeAttr(t.text)} - ${escapeAttr(t.note)}">${escapeHtml(t.text)}</span>
         <button class="qw-go">Go →</button>`;
       row.querySelector('.task-check').addEventListener('change', (e) => toggleTask(t, e.target, row));
       row.querySelector('.qw-go').addEventListener('click', () => enterNow(t));
@@ -519,7 +526,7 @@
       const chip = document.createElement('span');
       chip.className = 'theme-chip';
       chip.innerHTML = `#${escapeHtml(t.tag)} <span class="chip-n">×${t.recent}</span>${t.rising ? '<span class="chip-rising">▲ rising</span>' : ''}`;
-      chip.title = `${t.recent} recent of ${t.total} total — click to search`;
+      chip.title = `${t.recent} recent of ${t.total} total - click to search`;
       chip.addEventListener('click', () => {
         const input = $('#search-input');
         input.value = t.tag;
@@ -829,7 +836,7 @@
   }
   function updatePublishCount() {
     const n = publishPaths($('#publish-scope').value, $('#publish-target').value).length;
-    $('#publish-count').textContent = n ? `${n} note${n > 1 ? 's' : ''} will be included.` : 'Nothing matches — pick another scope.';
+    $('#publish-count').textContent = n ? `${n} note${n > 1 ? 's' : ''} will be included.` : 'Nothing matches - pick another scope.';
   }
 
   async function doPublish() {
@@ -839,7 +846,7 @@
     const password = $('#publish-password').value;
     const paths = publishPaths(scope, target);
     if (!paths.length) { toast('Nothing to publish for that scope', 'err'); return; }
-    if (paths.length > 400) { toast('That is a lot of notes — narrow the scope (max 400)', 'err'); return; }
+    if (paths.length > 400) { toast('That is a lot of notes - narrow the scope (max 400)', 'err'); return; }
     toast('Generating page…');
     const slugByPath = new Map();
     paths.forEach((p, i) => slugByPath.set(p, `${slugify(state.engine.files.get(p).name)}-${i}`));
@@ -860,7 +867,7 @@
   function downloadCurrentMarkdown() {
     if (!state.currentPath) { toast('Open a note first', 'err'); return; }
     downloadFile(state.currentPath.split('/').pop(), state.currentNote.content, 'text/markdown');
-    toast('Downloaded .md (your originals never move — no lock-in)');
+    toast('Downloaded .md (your originals never move - no lock-in)');
   }
 
   // ── Home view (vault overview) ───────────────────────────────────────
@@ -933,7 +940,7 @@
     tg.innerHTML = '';
     $('#type-notes').innerHTML = '';
     if (!shownTypes.length && !modeTypes) {
-      tg.innerHTML = '<div class="empty-msg">No typed notes yet — add <code>type: project</code> to frontmatter.</div>';
+      tg.innerHTML = '<div class="empty-msg">No typed notes yet - add <code>type: project</code> to frontmatter.</div>';
     }
     const CAP = 18;
     const addPill = (grp) => {
@@ -1023,8 +1030,8 @@
     $('#home-week').innerHTML =
       `<div class="week-stat"><span>Notes touched</span><b>${ins.active7}</b></div>` +
       `<div class="week-stat"><span>Tasks completed (local)</span><b>${weekWins}</b></div>` +
-      `<div class="week-stat"><span>Top folder</span><b>${f.momentum[0] ? escapeHtml(f.momentum[0].folder) : '—'}</b></div>` +
-      `<div class="week-stat"><span>Rising theme</span><b>${rising ? '#' + escapeHtml(rising.tag) : '—'}</b></div>`;
+      `<div class="week-stat"><span>Top folder</span><b>${f.momentum[0] ? escapeHtml(f.momentum[0].folder) : '-'}</b></div>` +
+      `<div class="week-stat"><span>Rising theme</span><b>${rising ? '#' + escapeHtml(rising.tag) : '-'}</b></div>`;
   }
 
   // ── Ask (AI search with citations) ───────────────────────────────────
@@ -1103,7 +1110,7 @@
       // fall back to local digest so the user still gets value
       const local = await AI.answer(question, hits).catch(() => null);
       result = { text: `⚠️ ${err.message}\n\nFalling back to a local digest:\n\n` +
-        hits.map((h) => `**[${h.name}]** — ${h.passage}`).join('\n\n'), backend: 'local (fallback)' };
+        hits.map((h) => `**[${h.name}]** - ${h.passage}`).join('\n\n'), backend: 'local (fallback)' };
     }
 
     aBox.innerHTML = '<div class="ask-a-body"></div>';
@@ -1172,12 +1179,12 @@
     };
     const streak = winStreak();
     const todayWins = winsData()[isoToday()] || 0;
-    if (streak >= 2) add('good', `🔥 ${streak}-day streak — ${todayWins ? "kept alive today" : "finish one task to keep it"}`);
-    else if (todayWins > 0) add('good', `✅ ${todayWins} done today — nice start`);
+    if (streak >= 2) add('good', `🔥 ${streak}-day streak - ${todayWins ? "kept alive today" : "finish one task to keep it"}`);
+    else if (todayWins > 0) add('good', `✅ ${todayWins} done today - nice start`);
     // streak at risk: had a streak through yesterday, nothing done today yet
     const y = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
     if (streak === 0 && (winsData()[y] || 0) > 0 && todayWins === 0)
-      add('warn', '⚠️ Streak at risk — one task today keeps it going');
+      add('warn', '⚠️ Streak at risk - one task today keeps it going');
     // triage pace
     const stale = state.engine.staleTasks(45).length;
     if (stale > 0) add('info', `🧹 ${stale} stale tasks to triage`, () => navigate('#/review'));
@@ -1237,12 +1244,12 @@
     const f = e.focus();
     const top = e.tasks().filter((t) => !t.done)
       .sort((a, b) => b.score - a.score || b.mtime - a.mtime).slice(0, 8);
-    const brief = `# Vault brief — ${e.vault} (${new Date().toLocaleDateString()})
+    const brief = `# Vault brief - ${e.vault} (${new Date().toLocaleDateString()})
 
 Notes: ${e.files.size.toLocaleString()} · Words: ${e.totalWords().toLocaleString()} · Open tasks: ${ins.openCount} (${ins.overdueCount} overdue) · Completion: ${ins.donePct}%
 
 ## Top priorities right now
-${top.map((t, i) => `${i + 1}. ${t.text} — from "${t.note}"`).join('\n')}
+${top.map((t, i) => `${i + 1}. ${t.text} - from "${t.note}"`).join('\n')}
 
 ## What I've been working on this week
 ${f.momentum.map((m) => `- ${m.folder}: ${m.count} notes`).join('\n') || '- (quiet week)'}
@@ -1255,14 +1262,14 @@ Help me decide what to focus on and what to let go.`;
       await navigator.clipboard.writeText(brief);
       toast('Vault brief copied to clipboard ✓');
     } catch {
-      // clipboard unavailable (e.g. sandboxed/non-secure context) — persist it instead
+      // clipboard unavailable (e.g. sandboxed/non-secure context) - persist it instead
       const path = 'Reviews/Vault Brief.md';
       try {
         await state.source.write(path, `---\ntitle: Vault Brief\ntags: [brief]\n---\n\n${brief}\n`);
         state.engine.updateFile(path, brief);
         renderTreeView();
         openNote(path);
-        toast('Clipboard blocked — saved brief to Reviews/ instead', 'err');
+        toast('Clipboard blocked - saved brief to Reviews/ instead', 'err');
       } catch (err) {
         toast(`Could not produce brief: ${err.message}`, 'err');
       }
@@ -1298,7 +1305,7 @@ Help me decide what to focus on and what to let go.`;
     const path = folder ? `${folder}/${title}.md` : `${title}.md`;
     if (state.engine.files.has(path)) {
       closeNewNoteModal();
-      toast('Note already exists — opening it');
+      toast('Note already exists - opening it');
       openNote(path);
       return;
     }
@@ -1405,13 +1412,13 @@ Help me decide what to focus on and what to let go.`;
     timer.running = false;
     if (timer.phase === 'work') {
       confettiBurst(36);
-      toast('⏰ Time! Take a 5-minute break — you earned it');
+      toast('⏰ Time! Take a 5-minute break - you earned it');
       timer.phase = 'break';
       timer.total = timer.left = 5 * 60;
       timer.running = true;
       timer.interval = setInterval(timerTick, 1000);
     } else {
-      toast('Break over — pick your next thing when ready');
+      toast('Break over - pick your next thing when ready');
       timer.phase = 'work';
       timer.total = timer.left = 25 * 60;
     }
@@ -1451,7 +1458,7 @@ Help me decide what to focus on and what to let go.`;
       .filter((t) => !t.done && !skippedNow.has(`${t.path}:${t.line}`))
       .sort((a, b) => b.score - a.score || b.mtime - a.mtime);
     if (!open.length) { skippedNow.clear(); return null; }
-    // weighted random among the top 5 — novelty beats a static #1 for ADHD brains
+    // weighted random among the top 5 - novelty beats a static #1 for ADHD brains
     const pool = open.slice(0, 5);
     return pool[Math.floor(Math.random() * pool.length)];
   }
@@ -1466,7 +1473,7 @@ Help me decide what to focus on and what to let go.`;
     if (!state.engine) return;
     if (!nowTask) nowTask = pickNowTask();
     if (!nowTask) {
-      $('#now-task-text').textContent = 'No open tasks — capture one with ⌘K, or just rest.';
+      $('#now-task-text').textContent = 'No open tasks - capture one with ⌘K, or just rest.';
       $('#now-note-link').textContent = '';
       return;
     }
@@ -1481,7 +1488,7 @@ Help me decide what to focus on and what to let go.`;
     if (!nowTask) return;
     const newContent = state.engine.toggleTask(nowTask.path, nowTask.line);
     if (newContent === null) {
-      toast('Task line moved on disk — picking a fresh one', 'err');
+      toast('Task line moved on disk - picking a fresh one', 'err');
       nowTask = pickNowTask();
       renderNow();
       return;
@@ -1492,7 +1499,7 @@ Help me decide what to focus on and what to let go.`;
       state.graphDirty = true;
       confettiBurst(44);
       recordWin();
-      toast(`Done ✓ — “${nowTask.text.slice(0, 50)}”`);
+      toast(`Done ✓ - “${nowTask.text.slice(0, 50)}”`);
       renderFocus();
       renderInsights();
       nowTask = pickNowTask();
@@ -1509,7 +1516,7 @@ Help me decide what to focus on and what to let go.`;
   }
 
 
-  // ── Note-open tracking (local only) — powers Rediscover ─────────────
+  // ── Note-open tracking (local only) - powers Rediscover ─────────────
   const opensData = () => JSON.parse(localStorage.getItem('khub-opens') || '{}');
 
   function recordOpen(path) {
@@ -1560,7 +1567,7 @@ Help me decide what to focus on and what to let go.`;
     const card = $('#redis-card');
     const item = review.deck[review.deckIdx];
     if (!item) {
-      card.innerHTML = '<div class="review-done-msg">Nothing to resurface right now — you\'re caught up 🎉</div>';
+      card.innerHTML = '<div class="review-done-msg">Nothing to resurface right now - you\'re caught up 🎉</div>';
       $('#redis-count').textContent = '';
       return;
     }
@@ -1578,7 +1585,7 @@ Help me decide what to focus on and what to let go.`;
     const card = $('#triage-card');
     const t = currentTriage();
     if (!t) {
-      card.innerHTML = '<div class="review-done-msg">Triage queue clear — your backlog is honest again 🎉</div>';
+      card.innerHTML = '<div class="review-done-msg">Triage queue clear - your backlog is honest again 🎉</div>';
       $('#triage-count').textContent = '';
       return;
     }
@@ -1606,7 +1613,7 @@ Help me decide what to focus on and what to let go.`;
       : kind === 'drop' ? e.cancelTask(t.path, t.line)
       : e.prioritizeTask(t.path, t.line);
     if (content === null) {
-      toast('Task line changed on disk — skipping it', 'err');
+      toast('Task line changed on disk - skipping it', 'err');
       review.queueIdx += 1;
       renderTriageCard();
       return;
@@ -1616,7 +1623,7 @@ Help me decide what to focus on and what to let go.`;
       e.updateFile(t.path, content);
       state.graphDirty = true;
       if (kind === 'done') { confettiBurst(16); recordWin(); }
-      toast(kind === 'done' ? 'Done ✓' : kind === 'drop' ? 'Dropped — text kept, noise gone' : 'Bumped to high priority ⏫');
+      toast(kind === 'done' ? 'Done ✓' : kind === 'drop' ? 'Dropped - text kept, noise gone' : 'Bumped to high priority ⏫');
       review.queueIdx += 1;
       renderTriageCard();
       renderFocus();
@@ -1640,7 +1647,7 @@ Help me decide what to focus on and what to let go.`;
     const [year, week] = isoWeek(now);
     const path = `Reviews/${year}-W${String(week).padStart(2, '0')} Review.md`;
     if (e.files.has(path)) {
-      toast("This week's review already exists — opening it");
+      toast("This week's review already exists - opening it");
       openNote(path);
       return;
     }
@@ -1665,12 +1672,12 @@ Help me decide what to focus on and what to let go.`;
     const ins = e.insights();
 
     const md = `---
-title: Weekly Review — ${year}-W${week}
+title: Weekly Review - ${year}-W${week}
 date: ${isoToday()}
 tags: [review, weekly]
 ---
 
-# Weekly Review — ${year}-W${week}
+# Weekly Review - ${year}-W${week}
 
 > Generated by the Knowledge Hub dashboard on ${now.toLocaleDateString()}.
 
@@ -1679,14 +1686,14 @@ tags: [review, weekly]
 - ${ins.donePct}% of all tracked tasks complete (${ins.doneCount.toLocaleString()} done / ${ins.openCount.toLocaleString()} open)
 
 ## Activity
-${activity.slice(0, 6).map(([folder, n]) => `- **${folder}** — ${n} notes touched`).join('\n') || '- (quiet week)'}
+${activity.slice(0, 6).map(([folder, n]) => `- **${folder}** - ${n} notes touched`).join('\n') || '- (quiet week)'}
 ${newNotes.length ? `\n### New notes this week\n${newNotes.slice(0, 12).map((n) => `- [[${n}]]`).join('\n')}` : ''}
 
 ## Emerging themes
 ${f.themes.slice(0, 8).map((t) => `- #${t.tag} (${t.recent} recent${t.rising ? ', rising' : ''})`).join('\n') || '- (none)'}
 
 ## Top open priorities going into next week
-${topTasks.map((t, i) => `${i + 1}. ${t.text} — [[${t.note}]]`).join('\n') || '- (none)'}
+${topTasks.map((t, i) => `${i + 1}. ${t.text} - [[${t.note}]]`).join('\n') || '- (none)'}
 
 ## Needs attention
 - ${ins.overdueCount} overdue task${ins.overdueCount === 1 ? '' : 's'}
@@ -1699,7 +1706,7 @@ ${f.staleHubs.slice(0, 4).map((h) => `- Stale hub: [[${h.name}]] (${h.links} lin
       e.updateFile(path, md);
       state.graphDirty = true;
       renderTreeView();
-      toast(`Weekly review saved ✓ — ${path}`);
+      toast(`Weekly review saved ✓ - ${path}`);
       openNote(path);
     } catch (err) {
       toast(`Could not save review: ${err.message}`, 'err');
@@ -1749,7 +1756,7 @@ ${f.staleHubs.slice(0, 4).map((h) => `- Stale hub: [[${h.name}]] (${h.links} lin
       if (!existing) renderTreeView();
       renderFocus();
       renderInsights();
-      toast(`Captured ✓ — added to ${isoToday()}`);
+      toast(`Captured ✓ - added to ${isoToday()}`);
     } catch (err) {
       toast(`Capture failed: ${err.message}`, 'err');
     }
@@ -1760,17 +1767,18 @@ ${f.staleHubs.slice(0, 4).map((h) => `- Stale hub: [[${h.name}]] (${h.links} lin
 
   function paletteActions() {
     return [
-      { icon: '🎯', label: 'Now Mode — pick one thing for me', hint: 'focus', run: () => enterNow() },
-      { icon: '🔁', label: 'Review — rediscover & triage', run: () => navigate('#/review') },
-      { icon: '🎲', label: 'Surprise me — random note', run: randomNote },
+      { icon: '🎯', label: 'Now Mode - pick one thing for me', hint: 'focus', run: () => enterNow() },
+      { icon: '🔁', label: 'Review - rediscover & triage', run: () => navigate('#/review') },
+      { icon: '🎲', label: 'Surprise me - random note', run: randomNote },
       { icon: '✨', label: 'Ask your vault (AI search)', run: () => navigate('#/ask') },
       { icon: '⇪', label: 'Publish a read-only page…', run: openPublishModal },
       { icon: '🗂', label: 'Open the status Board', run: () => navigate('#/board') },
+      { icon: '⊞', label: 'Open the Command Center', run: () => navigate('#/command') },
       { icon: '🔊', label: 'Read current note aloud', run: toggleReadAloud },
       { icon: '⬇', label: 'Download current note as .md', run: downloadCurrentMarkdown },
       { icon: '📋', label: 'Copy vault brief to clipboard', run: copyBrief },
       { icon: '📚', label: 'Open learning queue', run: () => navigate('#/review') },
-      { icon: '🩺', label: 'Vault doctor — health check', run: () => navigate('#/insights') },
+      { icon: '🩺', label: 'Vault doctor - health check', run: () => navigate('#/insights') },
       { icon: '⚡', label: 'Quick capture to daily note', hint: 'stays open', run: () => setPaletteMode('capture') },
       { icon: '📅', label: "Open today's daily note", run: openDailyNote },
       { icon: '📝', label: 'New note…', run: openNewNoteModal },
@@ -1804,10 +1812,10 @@ ${f.staleHubs.slice(0, 4).map((h) => `- Stale hub: [[${h.name}]] (${h.links} lin
     const input = $('#palette-input');
     if (mode === 'capture') {
       $('#palette-icon').textContent = '⚡';
-      input.placeholder = "Capture a task to today's daily note — Enter to save";
+      input.placeholder = "Capture a task to today's daily note - Enter to save";
       input.value = '';
       $('#palette-list').innerHTML =
-        '<div class="palette-section">Saved as an open task — it joins your priorities instantly</div>';
+        '<div class="palette-section">Saved as an open task - it joins your priorities instantly</div>';
       input.focus();
     } else {
       $('#palette-icon').textContent = '⌘';
@@ -1896,7 +1904,7 @@ ${f.staleHubs.slice(0, 4).map((h) => `- Stale hub: [[${h.name}]] (${h.links} lin
     const el = $('#focus-heatmap');
     el.innerHTML = data.map((d) => {
       const lvl = d.count === 0 ? 0 : d.count <= 1 ? 1 : d.count <= 3 ? 2 : d.count <= 8 ? 3 : 4;
-      return `<div class="hm-cell hm-${lvl}" title="${d.date} — ${d.count} note${d.count === 1 ? '' : 's'}"></div>`;
+      return `<div class="hm-cell hm-${lvl}" title="${d.date} - ${d.count} note${d.count === 1 ? '' : 's'}"></div>`;
     }).join('');
   }
 
@@ -1967,7 +1975,7 @@ ${f.staleHubs.slice(0, 4).map((h) => `- Stale hub: [[${h.name}]] (${h.links} lin
       const related = state.engine.related(note.path, 6);
       const col = wrap.querySelector('.links-col.similar');
       if (!col || state.currentPath !== note.path) return;
-      col.innerHTML = `<h4>Similar — not linked yet (${related.length})</h4>` + (related.length
+      col.innerHTML = `<h4>Similar - not linked yet (${related.length})</h4>` + (related.length
         ? related.map((r) => `<div class="link-item" data-path="${escapeAttr(r.path)}" title="shared: ${escapeAttr(r.terms.join(', '))}"><span class="l-name">${escapeHtml(r.name)}<span class="link-terms">${escapeHtml(r.terms.slice(0, 2).join(' · '))}</span></span><button class="link-add" data-name="${escapeAttr(r.name)}" title="Add a [[wikilink]] to this note">+ Link</button></div>`).join('')
         : '<div class="empty">Nothing similar found</div>');
       col.querySelectorAll('.l-name').forEach((a) =>
@@ -2017,7 +2025,7 @@ ${f.staleHubs.slice(0, 4).map((h) => `- Stale hub: [[${h.name}]] (${h.links} lin
     });
     md = md.replace(/^(>[ \t]*)\[!(\w+)\]([+-])?[ \t]*(.*)$/gm, (_, prefix, type, fold, title) => {
       const label = type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
-      return `${prefix}<span class="callout-label">${calloutIcon(type)} ${escapeHtml(label)}${title ? ' — ' + escapeHtml(title) : ''}</span>\n${prefix.trimEnd()}`;
+      return `${prefix}<span class="callout-label">${calloutIcon(type)} ${escapeHtml(label)}${title ? ' - ' + escapeHtml(title) : ''}</span>\n${prefix.trimEnd()}`;
     });
     return md;
   }
@@ -2142,7 +2150,7 @@ ${f.staleHubs.slice(0, 4).map((h) => `- Stale hub: [[${h.name}]] (${h.links} lin
     wrap.innerHTML =
       col('Links to', note.outgoing, 'No outgoing links') +
       col('Linked from', note.backlinks, 'No backlinks yet') +
-      '<div class="links-col similar"><h4>Similar — not linked yet</h4><div class="empty">Analyzing…</div></div>';
+      '<div class="links-col similar"><h4>Similar - not linked yet</h4><div class="empty">Analyzing…</div></div>';
     wrap.querySelectorAll('.link-item').forEach((a) =>
       a.addEventListener('click', () => openNote(a.dataset.path)));
     renderSimilar(note);
@@ -2203,10 +2211,45 @@ ${f.staleHubs.slice(0, 4).map((h) => `- Stale hub: [[${h.name}]] (${h.links} lin
     [...counts.entries()].sort((a, b) => b[1] - a[1]).forEach(([f]) => folderColor(f));
     renderLegend(counts);
     buildNeighborIndex(data);
+    renderGraphBg();
     createGraph(state.graphMode);
     state.graphDirty = false;
     applyGraphFilter();
     resizeGraph();
+  }
+
+  // Ambient spinning glowing dots behind the graph (animation, not structure).
+  function renderGraphBg() {
+    const host = document.getElementById('graph-bg');
+    if (!host) return;
+    const W = host.clientWidth || 1000, H = host.clientHeight || 700;
+    const cx = W / 2, cy = H / 2;
+    const NS = 'http://www.w3.org/2000/svg';
+    const R = Math.min(W, H) * 0.52;
+    host.innerHTML = '';
+    const s = document.createElementNS(NS, 'svg');
+    s.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    // two counter-rotating dot fields for depth
+    [['gbg-rot', 80], ['gbg-rot2', 40]].forEach(([cls, n]) => {
+      const g = document.createElementNS(NS, 'g');
+      g.setAttribute('class', cls);
+      g.style.transformOrigin = `${cx}px ${cy}px`;
+      for (let i = 0; i < n; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = Math.sqrt(Math.random()) * R;
+        const x = cx + rad * Math.cos(ang), y = cy + rad * Math.sin(ang);
+        const col = PALETTE[(i * 3) % PALETTE.length];
+        const sz = 1.2 + Math.random() * 2.6;
+        const c = document.createElementNS(NS, 'circle');
+        c.setAttribute('cx', x.toFixed(1)); c.setAttribute('cy', y.toFixed(1)); c.setAttribute('r', sz.toFixed(1));
+        c.setAttribute('fill', col);
+        c.style.filter = `drop-shadow(0 0 ${(sz * 1.8).toFixed(1)}px ${col})`;
+        c.style.opacity = (0.3 + Math.random() * 0.55).toFixed(2);
+        g.appendChild(c);
+      }
+      s.appendChild(g);
+    });
+    host.appendChild(s);
   }
 
   function destroyGraph() {
@@ -2240,7 +2283,7 @@ ${f.staleHubs.slice(0, 4).map((h) => `- Stale hub: [[${h.name}]] (${h.links} lin
     if (mode === '3d') {
       const th = graphTheme();
       const g = ForceGraph3D()(container)
-        .backgroundColor(th.bg)
+        .backgroundColor('rgba(0,0,0,0)')
         .nodeId('id')
         .nodeVal('val')
         .nodeLabel((n) => `${escapeHtml(n.name)} · ${n.links} links`)
@@ -2278,7 +2321,7 @@ ${f.staleHubs.slice(0, 4).map((h) => `- Stale hub: [[${h.name}]] (${h.links} lin
     } else {
       const th = graphTheme();
       state.graph = ForceGraph()(container)
-        .backgroundColor(th.bg)
+        .backgroundColor('rgba(0,0,0,0)')
         .nodeId('id')
         .nodeVal('val')
         .nodeLabel((n) => `${n.name} · ${n.links} links`)
@@ -2531,6 +2574,7 @@ ${f.staleHubs.slice(0, 4).map((h) => `- Stale hub: [[${h.name}]] (${h.links} lin
     $('#btn-pin').addEventListener('click', () => state.currentPath && togglePin(state.currentPath));
     $('#btn-read').addEventListener('click', toggleReadAloud);
     $('#board-group').addEventListener('change', renderBoard);
+    $('#cc-replay').addEventListener('click', () => Command.replay());
     $('#board-scope').addEventListener('change', renderBoard);
     $('#board-target').addEventListener('change', renderBoard);
     $('#note-editor').addEventListener('input', () => { if (state.editing) updateWlAutocomplete(); });
@@ -2542,7 +2586,7 @@ ${f.staleHubs.slice(0, 4).map((h) => `- Stale hub: [[${h.name}]] (${h.links} lin
       setEditing(true);
       $('#note-editor').value = bar._draft;
       bar.classList.add('hidden');
-      toast('Draft restored — review and Save');
+      toast('Draft restored - review and Save');
     });
     $('#draft-discard-btn').addEventListener('click', () => {
       clearDraft(state.currentPath);
@@ -2656,6 +2700,9 @@ ${f.staleHubs.slice(0, 4).map((h) => `- Stale hub: [[${h.name}]] (${h.links} lin
 
     window.addEventListener('hashchange', route);
     window.addEventListener('resize', resizeGraph);
+    window.addEventListener('resize', () => {
+      if (!$('#view-graph').classList.contains('hidden')) renderGraphBg();
+    });
   }
 
   bindUI();
