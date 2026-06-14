@@ -1,0 +1,25 @@
+{
+  "name": "knowledge-hub-dashboard",
+  "version": "1.0.0",
+  "description": "Web dashboard for the Knowledge Hub Obsidian vault: knowledge graph, file tree, markdown viewer/editor, topic cards.",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "build:vendor": "esbuild src/graph3d-entry.js --bundle --minify --format=iife --outfile=public/vendor/graph3d.min.js && cp node_modules/marked/marked.min.js node_modules/dompurify/dist/purify.min.js node_modules/force-graph/dist/force-graph.min.js public/vendor/"
+  },
+  "dependencies": {
+    "3d-force-graph": "^1.80.0",
+    "compression": "^1.8.1",
+    "dompurify": "^3.4.10",
+    "express": "^4.19.2",
+    "force-graph": "^1.51.4",
+    "marked": "^12.0.2",
+    "three": "^0.184.0",
+    "three-spritetext": "^1.10.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.1"
+  }
+}

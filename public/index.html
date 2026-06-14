@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Knowledge Hub</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem('khub-theme') || 'dark';</script>
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- All assets are local (public/vendor/) — the app makes ZERO external
+       requests and works fully offline. Rebuild the 3D bundle with:
+       npm run build:vendor -->
+  <script src="vendor/marked.min.js"></script>
+  <script src="vendor/purify.min.js"></script>
+  <script src="vendor/force-graph.min.js"></script>
+  <script src="vendor/graph3d.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand" id="brand" title="Go to dashboard">
+      <span class="brand-mark">◈</span>
+      <span class="brand-name">Knowledge Hub</span>
+      <span class="brand-badge" id="note-count"></span>
+    </div>
+    <div class="search-wrap">
+      <input id="search-input" type="text" placeholder="Search notes…   /  or  ⌘K" autocomplete="off" spellcheck="false" disabled />
+      <div id="search-results" class="search-results hidden"></div>
+    </div>
+    <button class="timer-chip hidden" id="timer-chip" title="Focus timer running — click to return"></button>
+    <span class="wins-chip hidden" id="wins-chip" title="Tasks completed today · day streak"></span>
+    <div class="source-pill hidden" id="source-pill" title="Connected vault source">
+      <span id="source-label"></span>
+      <button id="btn-refresh" title="Rescan vault">↻</button>
+      <button id="btn-switch" title="Switch vault source">⏏</button>
+    </div>
+    <nav class="nav-tabs">
+      <button class="nav-tab" data-view="home">Home</button>
+      <button class="nav-tab" data-view="ask">✨ Ask</button>
+      <button class="nav-tab" data-view="board">Board</button>
+      <button class="nav-tab" data-view="focus">Focus</button>
+      <button class="nav-tab" data-view="now">🎯 Now</button>
+      <button class="nav-tab" data-view="review">Review</button>
+      <button class="nav-tab" data-view="insights">Insights</button>
+      <button class="nav-tab" data-view="graph">Graph</button>
+    </nav>
+    <select id="mode-select" class="mode-select" title="Workflow mode"></select>
+    <button id="btn-share" class="icon-btn" title="Publish / export a read-only page">⇪</button>
+    <button id="btn-theme" class="icon-btn" title="Toggle light / dark mode">🌓</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <span>Files</span>
+        <span class="sidebar-actions">
+          <button id="btn-new-note" title="New note">＋</button>
+          <button id="tree-collapse-all" title="Collapse all">⇡</button>
+        </span>
+      </div>
+      <div class="file-tree" id="file-tree"><div class="loading">Waiting for vault…</div></div>
+    </aside>
+
+    <main class="main" id="main">
+      <!-- Connect screen -->
+      <section class="view" id="view-connect">
+        <div class="connect-card">
+          <div class="connect-mark">◈</div>
+          <h1>Connect your vault</h1>
+          <p class="connect-sub">Pick where your Obsidian notes live. Everything is read and edited
+            directly on your machine — nothing is uploaded anywhere.</p>
+          <div class="connect-options">
+            <button class="connect-btn hidden" id="btn-server-vault">
+              <span class="connect-btn-title">📂 Use server vault</span>
+              <span class="connect-btn-sub" id="server-vault-sub"></span>
+            </button>
+            <button class="connect-btn hidden" id="btn-reconnect">
+              <span class="connect-btn-title">🔁 Reconnect folder</span>
+              <span class="connect-btn-sub" id="reconnect-sub"></span>
+            </button>
+            <button class="connect-btn" id="btn-pick-folder">
+              <span class="connect-btn-title">🗂 Open a local folder</span>
+              <span class="connect-btn-sub" id="pick-folder-sub">Browse to your vault folder in this browser</span>
+            </button>
+          </div>
+          <p class="connect-note hidden" id="connect-note"></p>
+          <div class="connect-progress hidden" id="connect-progress"></div>
+        </div>
+      </section>
+
+      <!-- Board: kanban by frontmatter status -->
+      <section class="view hidden" id="view-board">
+        <div class="board-shell">
+          <div class="board-head">
+            <div>
+              <h1>Board</h1>
+              <p class="dash-stats" id="board-sub"></p>
+            </div>
+            <div class="board-controls">
+              <select id="board-group" class="mode-select">
+                <option value="smart">Smart lanes</option>
+                <option value="raw">Raw statuses</option>
+              </select>
+              <select id="board-scope" class="mode-select">
+                <option value="status">All with a status</option>
+                <option value="type">By type…</option>
+                <option value="folder">By folder…</option>
+              </select>
+              <select id="board-target" class="mode-select hidden"></select>
+            </div>
+          </div>
+          <p class="board-hint">Drag a card between columns to update its <code>status:</code> frontmatter — written straight to the note.</p>
+          <div class="board-columns" id="board-columns"></div>
+        </div>
+      </section>
+
+      <!-- Ask: AI search with citations -->
+      <section class="view hidden" id="view-ask">
+        <div class="ask-shell">
+          <div class="ask-header">
+            <h1>✨ Ask your vault</h1>
+            <button class="btn" id="ask-settings-btn">⚙ <span id="ask-backend-label"></span></button>
+          </div>
+          <p class="ask-sub">Ask a question in plain language. Answers cite the exact notes they came from —
+            click a citation to open the source. Retrieval is always local; only the answer engine is configurable.</p>
+          <div class="ask-input-row">
+            <input id="ask-input" type="text" placeholder="e.g. What did I decide about the n8n workflow product?" spellcheck="false" autocomplete="off" />
+            <button class="btn btn-primary" id="ask-send">Ask</button>
+          </div>
+          <div class="ask-suggestions" id="ask-suggestions"></div>
+          <div class="ask-thread" id="ask-thread"></div>
+        </div>
+      </section>
+
+      <!-- Home: vault overview / orientation -->
+      <section class="view hidden" id="view-home">
+        <div class="home-shell">
+          <div class="dash-hero">
+            <h1 id="home-greeting">Home</h1>
+            <p class="dash-stats" id="home-stats"></p>
+            <div class="mode-banner hidden" id="mode-banner"></div>
+          </div>
+          <div class="resume-card hidden" id="resume-card">
+            <div class="resume-label">▶ Continue where you left off</div>
+            <div class="resume-title" id="resume-title"></div>
+            <div class="resume-meta" id="resume-meta"></div>
+          </div>
+          <div class="home-grid">
+            <div class="panel home-types">
+              <div class="panel-head"><h3>🗂 Notes by type</h3><span class="panel-counter" id="types-counter"></span></div>
+              <p class="panel-sub">From frontmatter <code>type:</code> (with light inference). Add <code>type: project</code> etc. to organize.</p>
+              <div class="type-grid" id="home-types"></div>
+              <div class="type-notes" id="type-notes"></div>
+            </div>
+            <div class="panel">
+              <h3>🕘 Recent</h3>
+              <div id="home-recent"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>✅ Open tasks</h3><a class="panel-link" id="home-tasks-all">All →</a></div>
+              <div id="home-tasks"></div>
+            </div>
+            <div class="panel">
+              <h3>📌 Pinned</h3>
+              <div id="home-pinned"></div>
+            </div>
+            <div class="panel">
+              <h3>🧩 Recent decisions</h3>
+              <p class="panel-sub">Lines that read like a decision, newest first</p>
+              <div id="home-decisions"></div>
+            </div>
+            <div class="panel">
+              <h3>🚧 Blockers &amp; 📨 follow-ups</h3>
+              <div id="home-signals"></div>
+            </div>
+            <div class="panel">
+              <h3>📅 This week</h3>
+              <div id="home-week"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Focus: what to work on right now -->
+      <section class="view hidden" id="view-focus">
+        <div class="focus-shell">
+          <div class="dash-hero">
+            <h1 id="focus-greeting"></h1>
+            <p class="dash-stats" id="focus-date"></p>
+            <p class="focus-suggestion" id="focus-suggestion"></p>
+            <div class="hero-actions">
+              <button class="btn btn-primary" id="btn-now">🎯 Just start</button>
+              <button class="btn" id="btn-capture">⚡ Quick capture</button>
+              <button class="btn" id="btn-daily">📅 Today's note</button>
+              <span class="kbd-hint"><kbd>⌘K</kbd> command palette</span>
+            </div>
+            <div class="nudge-row" id="focus-nudges"></div>
+          </div>
+          <div class="pinned-strip hidden" id="pinned-strip">
+            <span class="pinned-label">📌 Pinned</span>
+            <div class="pinned-items" id="pinned-items"></div>
+          </div>
+          <div class="focus-grid">
+            <div class="panel focus-tasks">
+              <div class="panel-head">
+                <h3>⚡ Top priorities</h3>
+                <a class="panel-link" id="focus-see-all">All tasks →</a>
+              </div>
+              <div id="focus-task-list"></div>
+            </div>
+            <div class="panel">
+              <h3>🍬 Quick wins</h3>
+              <p class="panel-sub">Small, low-friction tasks — build momentum when starting feels hard</p>
+              <div id="focus-quickwins"></div>
+            </div>
+            <div class="panel">
+              <h3>🔥 In motion this week</h3>
+              <div id="focus-momentum"></div>
+            </div>
+            <div class="panel">
+              <h3>🏷 Emerging themes</h3>
+              <p class="panel-sub">Tags on notes edited in the last 14 days — “rising” means most of that tag's use is recent</p>
+              <div class="theme-chips" id="focus-themes"></div>
+            </div>
+            <div class="panel">
+              <h3>🧹 Needs attention</h3>
+              <div id="focus-attention"></div>
+            </div>
+            <div class="panel">
+              <h3>📈 Activity</h3>
+              <p class="panel-sub">Notes last touched — past 13 weeks</p>
+              <div id="focus-heatmap"></div>
+              <div class="onthisday hidden" id="focus-onthisday"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dashboard -->
+      <section class="view hidden" id="view-dashboard">
+        <div class="dash-hero">
+          <h1>Knowledge Hub</h1>
+          <p id="dash-stats" class="dash-stats"></p>
+        </div>
+        <div class="topic-grid" id="topic-grid"></div>
+      </section>
+
+      <!-- Insights -->
+      <section class="view hidden" id="view-insights">
+        <div class="insights-shell">
+          <div class="dash-hero">
+            <h1>Insights</h1>
+            <p class="dash-stats" id="insights-summary"></p>
+          </div>
+          <div class="stat-row" id="stat-row"></div>
+          <div class="insights-grid">
+            <div class="insights-main">
+              <div class="panel">
+                <div class="panel-head">
+                  <h3>Top priorities</h3>
+                  <label class="graph-check"><input type="checkbox" id="insights-archive" /> Include templates &amp; archive</label>
+                </div>
+                <div id="priority-list"></div>
+              </div>
+            </div>
+            <div class="insights-side">
+              <div class="panel">
+                <h3>Open tasks by folder</h3>
+                <div id="folder-bars"></div>
+              </div>
+              <div class="panel">
+                <h3>🩺 Vault doctor</h3>
+                <p class="panel-sub">Health checks Obsidian won't show you</p>
+                <div id="vault-doctor"></div>
+              </div>
+              <div class="panel">
+                <h3>Recently active</h3>
+                <div id="recent-notes"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Graph -->
+      <section class="view hidden" id="view-graph">
+        <div id="graph-container"></div>
+        <div class="graph-overlay">
+          <div class="graph-panel">
+            <div class="graph-mode">
+              <button class="mode-btn active" data-mode="3d">3D</button>
+              <button class="mode-btn" data-mode="2d">2D</button>
+              <button class="mode-btn" id="btn-spin" title="Auto-rotate (3D)">⟳ Spin</button>
+            </div>
+            <input id="graph-filter" type="text" placeholder="Filter nodes…" spellcheck="false" />
+            <label class="graph-check"><input type="checkbox" id="graph-orphans" /> Show unlinked notes</label>
+            <label class="graph-check"><input type="checkbox" id="graph-agelens" /> 🌡 Color by recency (hot→cold)</label>
+          </div>
+          <div class="graph-legend" id="graph-legend"></div>
+        </div>
+        <div class="graph-hint" id="graph-hint"></div>
+      </section>
+
+      <!-- Review: rediscovery + task triage + weekly review -->
+      <section class="view hidden" id="view-review">
+        <div class="review-shell">
+          <div class="dash-hero">
+            <h1>Review</h1>
+            <p class="dash-stats" id="review-sub"></p>
+          </div>
+          <div class="review-grid">
+            <div class="panel review-panel">
+              <div class="panel-head">
+                <h3>🔁 Rediscover</h3>
+                <span class="panel-counter" id="redis-count"></span>
+              </div>
+              <p class="panel-sub">Old gold resurfaced so learning sticks — quiet hubs, buried orphans, anniversaries</p>
+              <div class="redis-card" id="redis-card"></div>
+              <div class="review-actions">
+                <button class="btn btn-primary" id="redis-open">Open note</button>
+                <button class="btn" id="redis-next">Next 🎲</button>
+              </div>
+            </div>
+            <div class="panel review-panel">
+              <div class="panel-head">
+                <h3>🧹 Task triage</h3>
+                <span class="panel-counter" id="triage-count"></span>
+              </div>
+              <p class="panel-sub">Open tasks from notes untouched 45+ days — decide once, move on. Drop keeps the text but marks it cancelled.</p>
+              <div class="triage-card" id="triage-card"></div>
+              <div class="review-actions">
+                <button class="btn" id="triage-done">✓ Done</button>
+                <button class="btn" id="triage-promote">⏫ Prioritize</button>
+                <button class="btn" id="triage-drop">🚫 Drop</button>
+                <button class="btn" id="triage-skip">Skip →</button>
+              </div>
+            </div>
+            <div class="panel review-panel">
+              <div class="panel-head">
+                <h3>📚 Learning queue</h3>
+                <span class="panel-counter" id="learn-count"></span>
+              </div>
+              <p class="panel-sub">Notes you tagged <code>#toread</code> / <code>#learn</code> / <code>#study</code> — longest-waiting first</p>
+              <div id="learn-list"></div>
+            </div>
+            <div class="panel review-panel">
+              <h3>📝 Weekly review</h3>
+              <p class="panel-sub">Compile this week's wins, activity, themes, and open priorities into a wikilinked
+                review note saved to <code>Reviews/</code> in your vault.</p>
+              <button class="btn btn-primary" id="btn-weekly">Generate this week's review note</button>
+              <p class="panel-sub" style="margin-top:14px">Or export a vault briefing to paste into an AI assistant:</p>
+              <button class="btn" id="btn-copy-brief">📋 Copy vault brief</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Now Mode: one thing only -->
+      <section class="view hidden" id="view-now">
+        <div class="now-shell">
+          <div class="now-label">Now · one thing only</div>
+          <div class="now-task" id="now-task-text"></div>
+          <a class="now-note" id="now-note-link"></a>
+          <div class="now-timer">
+            <div class="timer-ring" id="timer-ring"><span id="timer-display">25:00</span></div>
+            <div class="timer-presets">
+              <button class="mode-btn preset active" data-min="25">25m</button>
+              <button class="mode-btn preset" data-min="15">15m</button>
+              <button class="mode-btn preset" data-min="45">45m</button>
+            </div>
+          </div>
+          <div class="now-actions">
+            <button class="btn btn-primary btn-lg" id="now-start">▶ Start</button>
+            <button class="btn btn-lg" id="now-done">✓ Done</button>
+            <button class="btn btn-lg" id="now-skip" title="Pick a different task">↻ Another</button>
+            <button class="btn btn-lg" id="now-exit">Exit</button>
+          </div>
+          <div class="now-hint">The rest of the vault will still be there afterwards. Just this one.</div>
+        </div>
+      </section>
+
+      <!-- Note viewer / editor -->
+      <section class="view hidden" id="view-note">
+        <div class="note-shell">
+          <div class="note-header">
+            <div class="note-meta-top">
+              <span class="note-breadcrumb" id="note-breadcrumb"></span>
+              <span class="note-modified" id="note-modified"></span>
+            </div>
+            <div class="note-title-row">
+              <h1 id="note-title"></h1>
+              <div class="note-actions">
+                <button id="btn-read" class="btn" title="Read this note aloud">🔊 Read</button>
+                <button id="btn-pin" class="btn" title="Pin to Focus">📌 Pin</button>
+                <button id="btn-edit" class="btn">Edit</button>
+                <button id="btn-save" class="btn btn-primary hidden">Save</button>
+                <button id="btn-cancel" class="btn hidden">Cancel</button>
+              </div>
+            </div>
+            <div class="note-tags" id="note-tags"></div>
+            <div class="note-stats" id="note-stats"></div>
+            <div class="note-outline" id="note-outline"></div>
+          </div>
+          <div class="draft-restore hidden" id="draft-restore">
+            🛟 Unsaved draft found from <span id="draft-time"></span>.
+            <button class="link-btn" id="draft-restore-btn">Restore</button>
+            <button class="link-btn" id="draft-discard-btn">Discard</button>
+          </div>
+          <div class="note-body">
+            <article class="markdown" id="note-content"></article>
+            <textarea id="note-editor" class="note-editor hidden" spellcheck="false"></textarea>
+            <div id="wl-autocomplete" class="wl-autocomplete hidden"></div>
+          </div>
+          <div class="local-graph-card hidden" id="local-graph-panel">
+            <h4>Neighborhood</h4>
+            <div id="local-graph"></div>
+          </div>
+          <div class="note-links" id="note-links"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- New note modal -->
+  <div class="modal-overlay hidden" id="new-note-modal">
+    <div class="modal">
+      <h3>New note</h3>
+      <label class="modal-label" for="new-note-title">Title</label>
+      <input id="new-note-title" type="text" placeholder="My new note" spellcheck="false" autocomplete="off" />
+      <label class="modal-label" for="new-note-folder">Folder</label>
+      <input id="new-note-folder" type="text" list="folder-list" placeholder="00 Inbox" spellcheck="false" autocomplete="off" />
+      <datalist id="folder-list"></datalist>
+      <label class="modal-label" for="new-note-template">Template</label>
+      <select id="new-note-template" class="modal-select"></select>
+      <p class="modal-hint">A new folder path is created if it doesn't exist. Leave empty for the vault root.</p>
+      <div class="modal-actions">
+        <button class="btn" id="new-note-cancel">Cancel</button>
+        <button class="btn btn-primary" id="new-note-create">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Command palette -->
+  <div class="palette-overlay hidden" id="palette">
+    <div class="palette">
+      <div class="palette-input-row">
+        <span class="palette-icon" id="palette-icon">⌘</span>
+        <input id="palette-input" placeholder="Search notes or type a command…" spellcheck="false" autocomplete="off" />
+        <kbd>esc</kbd>
+      </div>
+      <div class="palette-list" id="palette-list"></div>
+    </div>
+  </div>
+
+  <!-- Publish / share modal -->
+  <div class="modal-overlay hidden" id="publish-modal">
+    <div class="modal modal-wide">
+      <h3>⇪ Publish a read-only page</h3>
+      <p class="modal-hint">Generates a single self-contained <code>.html</code> file you can host
+        anywhere (or just open locally). Your markdown stays untouched on disk — this is an export,
+        not a sync. Nothing is uploaded by this app.</p>
+      <label class="modal-label">What to publish</label>
+      <select id="publish-scope" class="modal-select">
+        <option value="note">Just the current note</option>
+        <option value="type">All notes of a type…</option>
+        <option value="folder">A folder…</option>
+      </select>
+      <div id="publish-target-wrap" class="hidden">
+        <label class="modal-label" id="publish-target-label">Target</label>
+        <select id="publish-target" class="modal-select"></select>
+      </div>
+      <label class="modal-label">Page title</label>
+      <input id="publish-title" class="modal-input" placeholder="My shared notes" spellcheck="false" />
+      <label class="modal-label">Password <span class="key-note">(optional — real AES-GCM encryption, not just a gate)</span></label>
+      <input id="publish-password" class="modal-input" type="password" placeholder="leave blank for a public page" spellcheck="false" autocomplete="new-password" />
+      <p class="modal-hint" id="publish-count"></p>
+      <div class="modal-actions">
+        <button class="btn" id="publish-cancel">Cancel</button>
+        <button class="btn btn-primary" id="publish-go">Generate &amp; download</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI settings modal -->
+  <div class="modal-overlay hidden" id="ai-modal">
+    <div class="modal modal-wide">
+      <h3>⚙ AI answer engine</h3>
+      <p class="modal-hint">Retrieval + citations are always 100% local. This only sets how the
+        <em>answer</em> is generated. Keys are stored locally and sent only to the provider you pick.</p>
+      <div class="ai-backends" id="ai-backends">
+        <label class="ai-opt"><input type="radio" name="ai-backend" value="local" />
+          <div><b>Local digest</b><span>No model, no network. Ranked passages from your notes.</span></div></label>
+        <label class="ai-opt"><input type="radio" name="ai-backend" value="ollama" />
+          <div><b>Ollama (local model)</b><span>Private. Runs on your machine via Ollama.</span></div></label>
+        <label class="ai-opt"><input type="radio" name="ai-backend" value="api" />
+          <div><b>Bring-your-own API key</b><span>Claude or any OpenAI-compatible API. Sends snippets off-machine.</span></div></label>
+      </div>
+      <div class="ai-fields hidden" id="ai-fields-ollama">
+        <label class="modal-label">Ollama URL</label>
+        <input id="ai-ollama-url" class="modal-input" placeholder="http://localhost:11434" spellcheck="false" />
+        <label class="modal-label">Model</label>
+        <input id="ai-ollama-model" class="modal-input" placeholder="llama3.1" spellcheck="false" />
+      </div>
+      <div class="ai-fields hidden" id="ai-fields-api">
+        <label class="modal-label">Provider</label>
+        <select id="ai-provider" class="modal-select">
+          <option value="anthropic">Anthropic (Claude)</option>
+          <option value="openai">OpenAI-compatible (OpenAI, Groq, OpenRouter, …)</option>
+        </select>
+        <label class="modal-label">API key <span class="key-note">(stored only in this browser)</span></label>
+        <input id="ai-api-key" class="modal-input" type="password" placeholder="sk-…" spellcheck="false" autocomplete="off" />
+        <label class="modal-label">Model</label>
+        <input id="ai-api-model" class="modal-input" placeholder="claude-sonnet-4-6" spellcheck="false" />
+        <label class="modal-label" id="ai-baseurl-label">Base URL <span class="key-note">(OpenAI-compatible only)</span></label>
+        <input id="ai-base-url" class="modal-input" placeholder="https://api.openai.com/v1" spellcheck="false" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="ai-modal-cancel">Cancel</button>
+        <button class="btn btn-primary" id="ai-modal-save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script defer src="js/engine.js"></script>
+  <script defer src="js/sources.js"></script>
+  <script defer src="js/ai.js"></script>
+  <script defer src="js/publish.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
