@@ -112,7 +112,7 @@ the top bar switches sources.
   - **🗂 Notes by type** — groups notes by their frontmatter `type:` (project,
     person, meeting, idea, decision, resource, …). Click a type to drill in.
     Honest: it counts only what you've *declared*, and nudges you to add
-    `type:` where missing. (Your vault: 445 typed notes across ~50 types.)
+    `type:` where missing.
   - **🕘 Recent**, **✅ Open tasks**, **📌 Pinned** at a glance.
   - **🧩 Recent decisions** — lines that read like a decision ("Decision: …",
     "We will …", or `type: decision` notes), newest first.
@@ -223,7 +223,7 @@ npm start     # → http://localhost:4321
 
 | Env var      | Default                                     | Purpose              |
 |--------------|---------------------------------------------|----------------------|
-| `VAULT_PATH` | `/Users/calmadmin/Documents/Knowledge Hub`  | Obsidian vault root  |
+| `VAULT_PATH` | `~/Documents/Knowledge Hub`                 | Obsidian vault root  |
 | `PORT`       | `4321`                                      | Server port          |
 
 If `VAULT_PATH` doesn't exist the server still runs and serves the UI in
